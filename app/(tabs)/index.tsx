@@ -1,75 +1,117 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { icons } from "@/assets/constants/icons";
+import { images } from "@/assets/constants/images";
+import MovieCard from "@/components/MovieCard";
+import SearchBar from "@/components/SearchBar";
+import useFetch from "@/services/useFetch";
+import { Movie } from "@/types/movie";
+import { useFocusEffect, useRouter } from "expo-router";
+import {
+  ActivityIndicator,
+  FlatList,
+  Image,
+  Text,
+  View,
+  ListRenderItemInfo,
+} from "react-native";
+import { fetchMovies } from "../../services/api";
+import "../global.css"; // Import global styles
+import { getTrendingMovies } from "@/services/appwrite";
+import TrendingCard from "../../components/TrendingCard";
+import React from "react";
 
-import { HelloWave } from '@/components/HelloWave';
-import ParallaxScrollView from '@/components/ParallaxScrollView';
-import { ThemedText } from '@/components/ThemedText';
-import { ThemedView } from '@/components/ThemedView';
+export default function Index() {
+  const router = useRouter();
 
-export default function HomeScreen() {
+  const {
+    data: trendingMovies,
+    loading: trendingMoviesLoading,
+    error: trendingMoviesError,
+    refetch
+  } = useFetch(getTrendingMovies, true);
+
+  const {
+    data: movies,
+    loading: moviesLoading,
+    error: moviesError,
+  } = useFetch<Movie[]>(() => fetchMovies(""), true);
+
+  useFocusEffect(
+      React.useCallback(() => {
+        refetch();
+      }, [])
+    );
+  const loadingState = trendingMoviesLoading || moviesLoading;
+  const errorState = trendingMoviesError || moviesError;
+
+  const renderHeader = () => (
+    <>
+      <Image source={images.bg} className="absolute z-0 w-full" resizeMode="stretch" />
+      <View className="w-full flex items-center justify-center mt-20 mb-10">
+        <Image source={icons.logo} className="w-12 h-10 " />
+      </View>
+      <SearchBar placeholder="Search For a Movie" />
+      {trendingMovies && trendingMovies.length > 0 && (
+        <View className="mt-10">
+          <Text className="text-lg text-white font-bold mt-5 mb-3">Popular Movies</Text>
+          <FlatList
+            data={trendingMovies}
+            keyExtractor={(item) => item.movie_id.toString()}
+            renderItem={({ item, index }) => (
+              <TrendingCard movie={item} index={index} />
+            )}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            ItemSeparatorComponent={() => <View className="w-2" />}
+          />
+        </View>
+      )}
+      <Text className="text-lg text-white font-bold mt-5 mb-3">Latest Movies</Text>
+    </>
+  );
+
+  const renderMovieItem = ({ item }: ListRenderItemInfo<Movie>) => (
+    <MovieCard
+      id={item.id}
+      title={item.title}
+      poster_path={item.poster_path}
+      vote_average={item.vote_average}
+      release_date={item.release_date}
+    />
+  );
+
+  if (loadingState) {
+    return (
+      <View className="flex-1 bg-primary justify-center items-center">
+        <ActivityIndicator size="large" color="#000fff" />
+      </View>
+    );
+  }
+
+  if (errorState) {
+    return (
+      <View className="flex-1 bg-primary justify-center items-center">
+        <Text className="text-white text-center">Error fetching movies</Text>
+      </View>
+    );
+  }
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+    <View className="flex-1 bg-primary px-2">
+      <FlatList
+        data={movies ?? []}
+        keyExtractor={(item) => item.id.toString()}
+        renderItem={renderMovieItem}
+        numColumns={3}
+        columnWrapperStyle={{
+          justifyContent: "flex-start",
+          gap: 20,
+          marginRight: 5,
+          marginBottom: 10,
+        }}
+        ListHeaderComponent={renderHeader}
+        contentContainerStyle={{ paddingBottom: 100 }}
+        showsVerticalScrollIndicator={false}
+      />
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
-});
