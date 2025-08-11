@@ -6,7 +6,6 @@ import { fetchMovies } from '@/services/api';
 import { updateSearchCount } from '@/services/appwrite';
 import useFetch from '@/services/useFetch';
 import { Movie } from '@/types/movie';
-import { useRouter } from 'expo-router';
 import React, { useEffect } from 'react'
 import { Text, View, Image, FlatList, ActivityIndicator } from 'react-native'
 
@@ -80,7 +79,7 @@ export default function Search() {
 
             {moviesError && (
               <Text className='text-red-500 px-5 my-3'>
-                Error fetching movies: {moviesError}
+                Error fetching movies: 
               </Text>
             )}
 
@@ -97,7 +96,7 @@ export default function Search() {
         ListEmptyComponent={
           !moviesLoading && !moviesError && searchTerm.trim() ? (
             <Text className='text-white text-center mt-10'>
-              No movies found for "{searchTerm.trim()}"</Text>
+              No movies found for {searchTerm.trim()}</Text>
           ) : null
         }
       />

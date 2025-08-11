@@ -21,6 +21,7 @@ export const fetchMovies = async (query: string) => {
         method: 'GET',
         headers: TMDB_CONFIG.headers,
     });
+  console.log(response)
     if(!response.ok){
         throw new Error(`Error fetching movies: ${response.statusText}`);
     }
